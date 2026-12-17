@@ -4,7 +4,7 @@ const next = $('#proximo'), back = $('#voltar')
 const endpoint = 'https://dx7jrk4m9e.execute-api.sa-east-1.amazonaws.com/respostas'
 const invite = location.hash.slice(1)
 const enc = new TextEncoder(), dec = new TextDecoder()
-const ids = Array.from({length:27},(_,i)=>String(i+1).padStart(2,'0'))
+const ids = Array.from({length:34},(_,i)=>String(i+1).padStart(2,'0'))
 const sections = [
   ['Objetivos de venda','O que precisa mudar nas vendas?', 'Respostas curtas são suficientes. Se algo ainda estiver em discussão, deixe em branco ou escreva “a definir”.',0,3],
   ['Produtos e marca','Como apresentar a ASX?', 'Escolha dois modelos para a primeira turma. Use os nomes da linha e os diferenciais que a equipe já pode comunicar.',3,6],
@@ -16,7 +16,10 @@ const sections = [
   ['Portal administrativo','Quem cuida do portal?', 'Diferencie as responsabilidades da ASX e as dos gestores de cada loja.',21,23],
   ['Trilhas de aprendizagem','Por onde começar?', 'Confirme as trilhas da primeira versão e como os participantes devem avançar.',23,25],
   ['Pontuação e prêmios','O que vale pontos?', 'Indique quais ações merecem pontos e como reconhecer os destaques.',25,27],
-  ['Revisão','Confira suas respostas','Confira os pontos preenchidos e edite o que precisar. Você pode enviar só o que souber responder.',27,27]
+  ['Certificação e perfis','Como o aluno pode avançar?', 'Defina como validar o aprendizado e liberar outras trilhas para quem atua em mais de uma área.',27,29],
+  ['Trabalhos práticos','Da entrega à avaliação', 'Indique como a turma vai compartilhar os trabalhos e quem acompanha cada entrega.',29,31],
+  ['Decisões de lançamento','O que entra no lançamento?', 'Estas escolhas ajudam a separar as prioridades da primeira versão das próximas etapas.',31,34],
+  ['Revisão','Confira suas respostas','Confira os pontos preenchidos e edite o que precisar. Você pode enviar só o que souber responder.',34,34]
 ]
 const reviewStep=sections.length-1
 const mobile=matchMedia('(max-width: 820px)')
@@ -68,7 +71,7 @@ const count=()=>ids.filter(n=>answer(n)).length
 const filled=i=>ids.slice(sections[i][3],sections[i][4]).every(n=>answer(n))
 function save(){
   try{
-    const content=receipt?{receipt}:{id,step,area,data,editing,version:2}
+    const content=receipt?{receipt}:{id,step,area,data,editing,version:3}
     sessionStorage.setItem(storageKey,JSON.stringify(content));saved=true
   }catch{saved=false}
 }
@@ -262,7 +265,7 @@ async function open(){
   if(!/^[A-Za-z0-9_-]{32}$/.test(invite))return false
   const hash=await crypto.subtle.digest('SHA-256',enc.encode('ASX/roteiro/v1/'+invite))
   const key=await crypto.subtle.importKey('raw',hash,'AES-GCM',false,['decrypt'])
-  const response=await fetch('roteiro-v2.json',{credentials:'omit',cache:'no-cache'})
+  const response=await fetch('roteiro-v3.json',{credentials:'omit',cache:'no-cache'})
   if(!response.ok)throw Error()
   const list=await response.json()
   for(const blob of list){
@@ -290,6 +293,8 @@ async function init(){
       }
       if(cached?.id&&/^[a-f0-9]{32}$/.test(cached.id)&&cached.data&&sections[cached.step]){
         id=cached.id;data=cached.data;area=cached.area;step=cached.step;editing=cached.editing
+        // A antiga revisão agora é o primeiro grupo de perguntas acrescentadas.
+        if(cached.version===2)editing=false
         if(!cached.version){
           // Uma concordância anterior se refere à proposta que a pessoa leu.
           for(const q of items.filter(item=>item.legacy)){
