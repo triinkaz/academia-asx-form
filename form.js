@@ -4,16 +4,21 @@ const next = $('#proximo'), back = $('#voltar')
 const endpoint = 'https://dx7jrk4m9e.execute-api.sa-east-1.amazonaws.com/respostas'
 const invite = location.hash.slice(1)
 const enc = new TextEncoder(), dec = new TextDecoder()
-const ids = ['01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19']
+const ids = Array.from({length:27},(_,i)=>String(i+1).padStart(2,'0'))
 const sections = [
   ['Objetivos de venda','O que precisa mudar nas vendas?', 'Respostas curtas são suficientes. Se algo ainda estiver em discussão, deixe em branco ou escreva “a definir”.',0,3],
   ['Produtos e marca','Como apresentar a ASX?', 'Escolha dois modelos para a primeira turma. Use os nomes da linha e os diferenciais que a equipe já pode comunicar.',3,6],
-  ['Vendas na prática','Da dúvida à orientação', 'Conte uma situação por público. Use exemplos sem nomes ou dados de clientes. Se tiver um material pronto, basta indicar a referência.',6,8],
+  ['Vendas na prática','Da dúvida à orientação', 'Responda só pelos públicos que conhece. Evite nomes ou dados de clientes. Se o material estiver pronto, indique onde encontrá-lo.',6,8],
   ['Primeira turma','Quem vai participar?', 'As quantidades podem ser aproximadas. Se a proposta fizer sentido, basta confirmar.',8,12],
   ['Avaliação e incentivos','Como reconhecer o aprendizado?', 'Ajude a definir como avaliar a turma, reconhecer o esforço e acompanhar os resultados.',12,15],
   ['Gestão e expansão','Como organizar a operação?', 'Indique as áreas responsáveis. Os números de expansão e de investimento podem ficar para depois.',15,19],
-  ['Revisão','Confira suas respostas','Confira os pontos preenchidos e edite o que precisar. Você pode enviar só o que souber responder.',19,19]
+  ['Portal do aluno','O que o aluno precisa encontrar?', 'Pense em quem estuda entre atendimentos, na loja ou pelo celular.',19,21],
+  ['Portal administrativo','Quem cuida do portal?', 'Diferencie as responsabilidades da ASX e as dos gestores de cada loja.',21,23],
+  ['Trilhas de aprendizagem','Por onde começar?', 'Confirme as trilhas da primeira versão e como os participantes devem avançar.',23,25],
+  ['Pontuação e prêmios','O que vale pontos?', 'Indique quais ações merecem pontos e como reconhecer os destaques.',25,27],
+  ['Revisão','Confira suas respostas','Confira os pontos preenchidos e edite o que precisar. Você pode enviar só o que souber responder.',27,27]
 ]
+const reviewStep=sections.length-1
 const mobile=matchMedia('(max-width: 820px)')
 const chevron='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>'
 const tick='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>'
@@ -53,7 +58,8 @@ function answer(n){
       return tag+'\nDúvida — '+(question||'A definir')+'\nOrientação — '+(reply||'A definir')
     }).filter(Boolean).join('\n\n')
   }
-  const text=row.note.trim(),choice=row.choice.join(', ')
+  const text=q.extra&&!row.choice.includes(q.extra)?'':row.note.trim()
+  const choice=row.choice.join(', ')
   if(['09','13','15'].includes(n)&&choice==='Concordo')return 'De acordo com a sugestão. '+q.h+(n==='15'&&text?'\n'+text:'')
   if(n==='01'&&choice!=='Outra prioridade')return choice
   return [choice,text].filter(Boolean).join(' — ')
@@ -62,16 +68,16 @@ const count=()=>ids.filter(n=>answer(n)).length
 const filled=i=>ids.slice(sections[i][3],sections[i][4]).every(n=>answer(n))
 function save(){
   try{
-    const content=receipt?{receipt}:{id,step,area,data,editing}
+    const content=receipt?{receipt}:{id,step,area,data,editing,version:2}
     sessionStorage.setItem(storageKey,JSON.stringify(content));saved=true
   }catch{saved=false}
 }
 function update(){
   const total=count()
-  const label=total+' de 19 respondidas'
+  const label=total+' de '+ids.length+' respondidas'
   if($('#contagem').textContent!==label)$('#contagem').textContent=label
   nav.querySelectorAll('button').forEach((b,i)=>{
-    b.classList.toggle('feita',i!==step&&i<6&&filled(i))
+    b.classList.toggle('feita',i!==step&&i<reviewStep&&filled(i))
     if(i===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')
   })
   $('#estado').textContent=saved?'Rascunho salvo nesta aba':'Mantenha esta aba aberta'
@@ -95,14 +101,15 @@ function control(q){
   group.id='q'+q.n
   const title=make('legend')
   title.append(make('span','numero',q.n),make('span','texto',q.q))
-  if(+q.n>=18)title.lastChild.append(make('small','','Opcional'))
+  if(['18','19'].includes(q.n))title.lastChild.append(make('small','','Opcional'))
   group.append(title)
   if(q.n==='07'){
     q.cases.forEach(([tag,hint],i)=>{
       const box=make('div','caso'), pair=make('div','par')
       box.append(make('h3','',tag),make('p','ajuda','Exemplo — '+hint))
-      pair.append(entry('Dúvida mais comum',row.cases[i+'q'],v=>row.cases[i+'q']=v,'O que perguntam?',600),
-        entry('Orientação da ASX',row.cases[i+'a'],v=>row.cases[i+'a']=v,'Como responder?',600))
+      const limit=i===3?250:600
+      pair.append(entry('Dúvida mais comum',row.cases[i+'q'],v=>row.cases[i+'q']=v,'O que perguntam?',limit),
+        entry('Orientação da ASX',row.cases[i+'a'],v=>row.cases[i+'a']=v,'Como responder?',limit))
       box.append(pair);group.append(box)
     })
     return group
@@ -110,13 +117,14 @@ function control(q){
   const proposed=['09','13','15'].includes(q.n)
   if(q.n!=='01')group.append(make('p',proposed?'sugestao':'ajuda',q.h))
   const ph=({'02':'Resultado atual e meta, se houver','03':'Uma prática e uma dificuldade','04':'Modelo A, modelo B e para quem indicá-los','05':'Liste até três diferenciais','06':'Descreva algo que deve ser evitado','08':'Indique a pasta ou área responsável','10':'Ex. Começar em março e concluir antes da campanha','11':'Tempo por semana e possíveis limitações','12':'Grupos ou exceções','14':'Outras opções e quem pode ver','15':'Indique os destinatários ou ajustes','16':'Áreas e contato de trabalho','17':'Área e canal de atendimento','18':'Estimativa de pessoas e lojas','19':'Valor inicial e mensal, se definidos'})[q.n]||'Escreva sua resposta'
-  const extra=entry(q.q,row.note,v=>row.note=v,ph,1600,q.n==='01'?1:2,true)
+  const extra=entry(q.extra?q.ph:q.q,row.note,v=>row.note=v,q.extra?q.ph:ph,1600,q.n==='01'?1:2,true)
   const toggle=()=>{
     const pick=row.choice[0]
-    extra.hidden=(q.n==='01'&&pick!=='Outra prioridade')||(['09','13'].includes(q.n)&&pick!=='Quero ajustar')
+    extra.hidden=(q.extra&&!row.choice.includes(q.extra))||(q.n==='01'&&pick!=='Outra prioridade')||(['09','13'].includes(q.n)&&pick!=='Quero ajustar')
+    if(extra.hidden)extra.querySelector('textarea').setCustomValidity('')
   }
   if(q.opts){
-    const many=q.n==='14'
+    const many=q.many||q.n==='14'
     const opts=make('div','opcoes '+(q.opts.length===3?'tres':''))
     for(const [i,option] of q.opts.entries()){
       const label=make('label','opcao')
@@ -127,6 +135,11 @@ function control(q){
       badge.setAttribute('aria-hidden','true');if(many)addIcon(badge,tick)
       label.append(input,badge,make('span','',option))
       input.onchange=()=>{
+        if(many&&input.checked&&q.exclusive){
+          for(const other of opts.querySelectorAll('input:checked')){
+            if(input!==other&&(q.exclusive.includes(option)||q.exclusive.includes(other.value)))other.checked=false
+          }
+        }
         row.choice=many?Array.from(opts.querySelectorAll('input:checked'),el=>el.value):[option]
         toggle();change()
       }
@@ -147,7 +160,7 @@ function review(){
   }
   sel.onchange=()=>{area=sel.value;save()}
   lbl.append(sel);summary.append(lbl)
-  for(const [i,[title,,,start,end]] of sections.slice(0,6).entries()){
+  for(const [i,[title,,,start,end]] of sections.slice(0,reviewStep).entries()){
     const box=make('section','resumo')
     const header=make('div','linha')
     const edit=btn('Editar','editar',()=>{editing=true;go(i)})
@@ -171,19 +184,19 @@ function moveTop(){
 function go(i,first=false){
   if(loading||receipt)return
   step=i
-  if(step===6)editing=false
+  if(step===reviewStep)editing=false
   openMenu(false);msg('')
   const [,title,hint,start,end]=sections[i]
-  $('#passo').textContent=step===6?'Revisão final':'Etapa '+(i+1)+' de 6'
-  $('.trilho').replaceChildren(...sections.slice(0,6).map((s,j)=>make('i',j<=step?'acesa':'')))
+  $('#passo').textContent=step===reviewStep?'Revisão final':'Etapa '+(i+1)+' de '+reviewStep
+  $('.trilho').replaceChildren(...sections.slice(0,reviewStep).map((s,j)=>make('i',j<=step?'acesa':'')))
   const content=make('div','perguntas')
   content.append(make('h1','',title),make('p','orientacao',hint))
-  if(step===6)content.append(review())
+  if(step===reviewStep)content.append(review())
   else for(const q of items.slice(start,end))content.append(control(q))
   display.replaceChildren(content)
   back.hidden=step===0&&!editing
   back.textContent=editing?'Voltar à revisão':'Voltar'
-  next.textContent=step===6?'Enviar respostas':(step===5||editing?'Revisar respostas':'Continuar')
+  next.textContent=step===reviewStep?'Enviar respostas':(step===reviewStep-1||editing?'Revisar respostas':'Continuar')
   addIcon(next,chevron)
   change()
   if(!first)moveTop()
@@ -228,11 +241,13 @@ async function send(){
   }
 }
 function needText(i){
-  for (const [n,choice] of [['01','Outra prioridade'],['09','Quero ajustar'],['12','Alguns grupos'],['13','Quero ajustar'],['15','Quero ajustar']]){
-    if(i!==6 && !ids.slice(sections[i][3],sections[i][4]).includes(n))continue
+  const needsDetail=[['01','Outra prioridade'],['09','Quero ajustar'],['12','Alguns grupos'],['13','Quero ajustar'],['15','Quero ajustar'],
+    ...items.filter(q=>q.extra).map(q=>[q.n,q.extra])]
+  for(const [n,choice] of needsDetail){
+    if(i!==reviewStep && !ids.slice(sections[i][3],sections[i][4]).includes(n))continue
     const v=data[n]
-    if(v?.choice?.[0]===choice && !v.note.trim()){
-      if(i===6){editing=true;go(sections.findIndex(s=>+n>s[3]&&+n<=s[4]))}
+    if(v?.choice?.includes(choice) && !v.note.trim()){
+      if(i===reviewStep){editing=true;go(sections.findIndex(s=>+n>s[3]&&+n<=s[4]))}
       const field=$('#q'+n+' textarea')
       field.setCustomValidity('Descreva sua escolha para que a equipe possa considerá-la.')
       field.addEventListener('input',()=>field.setCustomValidity(''),{once:true})
@@ -241,20 +256,20 @@ function needText(i){
   }
   return false
 }
-next.onclick=()=>{if(needText(step))return;if(step===6)send();else go(editing?6:step+1)}
-back.onclick=()=>go(editing?6:Math.max(0,step-1))
+next.onclick=()=>{if(needText(step))return;if(step===reviewStep)send();else go(editing?reviewStep:step+1)}
+back.onclick=()=>go(editing?reviewStep:Math.max(0,step-1))
 async function open(){
   if(!/^[A-Za-z0-9_-]{32}$/.test(invite))return false
   const hash=await crypto.subtle.digest('SHA-256',enc.encode('ASX/roteiro/v1/'+invite))
   const key=await crypto.subtle.importKey('raw',hash,'AES-GCM',false,['decrypt'])
-  const response=await fetch('roteiro.json',{credentials:'omit',cache:'no-cache'})
+  const response=await fetch('roteiro-v2.json',{credentials:'omit',cache:'no-cache'})
   if(!response.ok)throw Error()
   const list=await response.json()
   for(const blob of list){
     const b=Uint8Array.from(atob(blob),v=>v.charCodeAt(0))
     try{
       items=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))
-      return items.length===19
+      return items.length===ids.length&&items.every((q,i)=>q.n===ids[i])
     }catch{}
   }
   return false
@@ -275,16 +290,27 @@ async function init(){
       }
       if(cached?.id&&/^[a-f0-9]{32}$/.test(cached.id)&&cached.data&&sections[cached.step]){
         id=cached.id;data=cached.data;area=cached.area;step=cached.step;editing=cached.editing
+        if(!cached.version){
+          // Uma concordância anterior se refere à proposta que a pessoa leu.
+          for(const q of items.filter(item=>item.legacy)){
+            const prior=data[q.n]
+            if(prior?.choice?.[0]==='Concordo'){
+              prior.choice=['Quero ajustar']
+              prior.note=[q.legacy,prior.note].filter(Boolean).join('\n')
+            }
+          }
+          editing=false
+        }
       }
     }catch{}
     nav.append(make('div','navintro','Planejamento da turma'))
     sections.forEach(([name],i)=>{
       const item=btn('','etapa',()=>{editing=false;go(i)})
       const marker=make('span','marcador')
-      if(i!==6)marker.append(make('span','',num(i+1)))
+      if(i!==reviewStep)marker.append(make('span','',num(i+1)))
       addIcon(marker,tick)
       item.append(marker,make('span','',name))
-      if(i===6)item.classList.add('final')
+      if(i===reviewStep)item.classList.add('final')
       nav.append(item)
     })
     $('footer').hidden=nav.hidden=menu.hidden=$('#andar').hidden=false

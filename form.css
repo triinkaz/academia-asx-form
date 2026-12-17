@@ -22,10 +22,11 @@ aside{position:sticky;top:0;height:100dvh;overflow:hidden auto;background:radial
 .marca span{font:700 20px/1.1 var(--cond);letter-spacing:.025em;text-transform:uppercase;padding:3px 0 3px 17px;border-left:1px solid #545a63;white-space:nowrap}
 .marca img{width:clamp(78px,7.3vw,110px);height:auto}
 #menu{display:none}
-nav{flex:none;z-index:1;margin-top:clamp(38px,6.7vh,80px)}
+nav{flex:none;z-index:1;margin-top:clamp(22px,4.6vh,60px)}
 .navintro,.barra{font-size:12px;font-weight:700;letter-spacing:.08em}
 .navintro{text-transform:uppercase;color:#a6b0c1;margin:0 0 16px}
-.etapa{width:100%;min-height:clamp(44px,5.8vh,62px);gap:15px;color:#b1b9c8;position:relative;font-size:15px}
+.etapa{width:100%;min-height:clamp(44px,5vh,56px);gap:13px;color:#b1b9c8;position:relative;font-size:15px;text-align:left}
+.etapa .marcador{flex:none}
 .etapa .marcador{display:grid;place-items:center;width:30px;height:30px;font-size:12px;color:#bdc3cf;border:1px solid #4b515c;border-radius:50%;transition:background-color .2s,color .2s}
 .etapa:not(:last-child) .marcador:after{content:"";position:absolute;width:1px;height:calc(100% - 30px);top:calc(50% + 15px);background:#373d47}
 .etapa[aria-current]{color:white}
