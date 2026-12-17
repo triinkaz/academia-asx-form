@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#12151b">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' https://dx7jrk4m9e.execute-api.sa-east-1.amazonaws.com; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Planejamento da primeira turma | Academia ASX</title>
+  <link rel="icon" href="marca.svg" type="image/svg+xml">
+  <link rel="preload" href="barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="manrope-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="form.css">
+  <script type="module" src="form.js"></script>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Ir para o formulário</a>
+  <div class="pagina">
+    <aside>
+      <div class="marca">
+        <img src="marca.svg" alt="ASX" width="100" height="26">
+        <span>Academia de vendas</span>
+        <button type="button" id="menu" aria-expanded="false" aria-controls="etapas" aria-label="Etapas do formulário" hidden>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+      </div>
+      <nav id="etapas" aria-label="Etapas do formulário" hidden></nav>
+      <div class="arte" aria-hidden="true"><i></i><img src="casco.svg" width="600" height="475" alt=""></div>
+    </aside>
+    <main id="conteudo" tabindex="-1">
+      <div id="andar" hidden>
+        <div class="barra"><span id="passo"></span><span id="contagem" aria-live="polite"></span></div>
+        <div class="trilho" aria-hidden="true"></div>
+      </div>
+      <div id="tela" aria-busy="true">
+        <p>Preparando seu formulário…</p>
+        <noscript>Ative o JavaScript para preencher o questionário.</noscript>
+      </div>
+      <div id="aviso" role="alert" tabindex="-1" hidden></div>
+      <footer hidden>
+        <span id="estado"></span>
+        <div class="acoes">
+          <button id="voltar" type="button">Voltar</button>
+          <button id="proximo" type="button">Continuar</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
